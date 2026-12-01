@@ -1,0 +1,1591 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Site Manager: Sajid Ali - Cash Flow & Expense Ledger</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <!-- Firebase App & Firestore SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              600: '#059669',
+              700: '#047857',
+              800: '#065f46',
+              900: '#064e3b',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      touch-action: manipulation;
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 font-sans min-h-screen pb-20 select-none antialiased">
+
+  <!-- ================= MASTER PIN LOCK SCREEN ================= -->
+  <div id="pinScreen" class="fixed inset-0 bg-slate-950 z-50 flex flex-col items-center justify-between p-6">
+    <div class="text-center pt-8">
+      <div class="w-16 h-16 bg-gradient-to-tr from-emerald-600 to-teal-500 rounded-3xl mx-auto flex items-center justify-center text-white text-2xl shadow-xl shadow-emerald-500/20 mb-3">
+        <i class="fa-solid fa-lock"></i>
+      </div>
+      <h1 class="text-xl font-extrabold text-white tracking-tight">Site Manager</h1>
+      <p class="text-sm font-semibold text-emerald-400 mt-0.5">Sajid Ali</p>
+      <p class="text-xs text-slate-400 mt-2">Enter 4-Digit Security PIN</p>
+    </div>
+
+    <!-- PIN Dots -->
+    <div class="flex items-center gap-4 my-6">
+      <div id="dot-0" class="w-4 h-4 rounded-full border-2 border-slate-600 transition-all duration-150"></div>
+      <div id="dot-1" class="w-4 h-4 rounded-full border-2 border-slate-600 transition-all duration-150"></div>
+      <div id="dot-2" class="w-4 h-4 rounded-full border-2 border-slate-600 transition-all duration-150"></div>
+      <div id="dot-3" class="w-4 h-4 rounded-full border-2 border-slate-600 transition-all duration-150"></div>
+    </div>
+    
+    <div id="pinError" class="text-rose-400 text-xs font-bold h-4 mb-2 opacity-0 transition-opacity">
+      Incorrect PIN. Please try again.
+    </div>
+
+    <!-- Numeric Keypad -->
+    <div class="w-full max-w-xs grid grid-cols-3 gap-3.5 pb-6">
+      <button onclick="pressPin('1')" class="h-16 rounded-2xl bg-slate-850 bg-slate-800/80 active:bg-slate-700 text-white text-xl font-bold transition flex items-center justify-center shadow-sm">1</button>
+      <button onclick="pressPin('2')" class="h-16 rounded-2xl bg-slate-850 bg-slate-800/80 active:bg-slate-700 text-white text-xl font-bold transition flex items-center justify-center shadow-sm">2</button>
+      <button onclick="pressPin('3')" class="h-16 rounded-2xl bg-slate-850 bg-slate-800/80 active:bg-slate-700 text-white text-xl font-bold transition flex items-center justify-center shadow-sm">3</button>
+      <button onclick="pressPin('4')" class="h-16 rounded-2xl bg-slate-850 bg-slate-800/80 active:bg-slate-700 text-white text-xl font-bold transition flex items-center justify-center shadow-sm">4</button>
+      <button onclick="pressPin('5')" class="h-16 rounded-2xl bg-slate-850 bg-slate-800/80 active:bg-slate-700 text-white text-xl font-bold transition flex items-center justify-center shadow-sm">5</button>
+      <button onclick="pressPin('6')" class="h-16 rounded-2xl bg-slate-850 bg-slate-800/80 active:bg-slate-700 text-white text-xl font-bold transition flex items-center justify-center shadow-sm">6</button>
+      <button onclick="pressPin('7')" class="h-16 rounded-2xl bg-slate-850 bg-slate-800/80 active:bg-slate-700 text-white text-xl font-bold transition flex items-center justify-center shadow-sm">7</button>
+      <button onclick="pressPin('8')" class="h-16 rounded-2xl bg-slate-850 bg-slate-800/80 active:bg-slate-700 text-white text-xl font-bold transition flex items-center justify-center shadow-sm">8</button>
+      <button onclick="pressPin('9')" class="h-16 rounded-2xl bg-slate-850 bg-slate-800/80 active:bg-slate-700 text-white text-xl font-bold transition flex items-center justify-center shadow-sm">9</button>
+      <button onclick="clearPin()" class="h-16 rounded-2xl bg-slate-900 active:bg-slate-800 text-slate-400 text-sm font-semibold transition flex items-center justify-center">CLEAR</button>
+      <button onclick="pressPin('0')" class="h-16 rounded-2xl bg-slate-850 bg-slate-800/80 active:bg-slate-700 text-white text-xl font-bold transition flex items-center justify-center shadow-sm">0</button>
+      <button onclick="deletePinDigit()" class="h-16 rounded-2xl bg-slate-900 active:bg-slate-800 text-slate-300 text-lg transition flex items-center justify-center">
+        <i class="fa-solid fa-delete-left"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= APP HEADER ================= -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md border-b border-slate-800">
+    <div class="max-w-xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-400 flex items-center justify-center shadow-lg shadow-emerald-500/20 text-white font-black text-base">
+          <i class="fa-solid fa-briefcase"></i>
+        </div>
+        <div>
+          <h1 class="font-extrabold text-sm tracking-tight text-white flex items-center gap-1.5">
+            Site Manager: Sajid Ali
+          </h1>
+          <div class="flex items-center gap-1 text-[11px] text-emerald-400 font-medium">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span id="cloudStatusText">Cloud Connected</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1">
+        <button onclick="openReportsModal()" title="Reports & Range Filter" class="p-2 text-slate-300 hover:text-white hover:bg-slate-800 rounded-xl transition">
+          <i class="fa-solid fa-chart-pie text-sm"></i>
+        </button>
+        <button onclick="lockApp()" title="Lock App" class="p-2 text-slate-400 hover:text-rose-400 hover:bg-slate-800 rounded-xl transition">
+          <i class="fa-solid fa-power-off text-sm"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= MAIN CONTENT ================= -->
+  <main class="max-w-xl mx-auto px-4 pt-3 space-y-3.5">
+
+    <!-- SITE SELECTOR CARD -->
+    <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200/90 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 overflow-hidden flex-1">
+        <div class="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center text-slate-700 shrink-0">
+          <i class="fa-solid fa-building-columns text-sm"></i>
+        </div>
+        <div class="overflow-hidden flex-1">
+          <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">Current Working Site</span>
+          <select id="siteSelect" onchange="onSiteChange(this.value)" class="w-full bg-transparent font-bold text-sm text-slate-800 truncate focus:outline-none cursor-pointer py-0.5">
+            <!-- Dynamic Sites Options -->
+          </select>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button onclick="requestAuthForAction('edit_site', appState.activeSiteId)" title="Edit Site Details (PIN 1961)" class="w-8 h-8 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl flex items-center justify-center transition">
+          <i class="fa-solid fa-pen text-xs"></i>
+        </button>
+        <button onclick="openNewSiteModal()" class="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 active:scale-95 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 shadow-sm transition">
+          <i class="fa-solid fa-plus text-[10px]"></i>
+          <span>New Site</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- SITE BALANCE HERO CARD -->
+    <div class="bg-gradient-to-br from-slate-900 via-slate-850 to-slate-950 text-white rounded-3xl p-5 shadow-xl relative overflow-hidden border border-slate-800">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div>
+          <span class="text-[11px] text-slate-400 uppercase tracking-wider font-bold">Site Available Cash Balance</span>
+          <div class="flex items-baseline gap-1.5 mt-1">
+            <span class="text-xs font-semibold text-slate-400">PKR</span>
+            <span id="siteBalanceDisplay" class="text-3xl font-black tracking-tight text-emerald-400">0</span>
+          </div>
+        </div>
+        <div id="siteBalanceBadge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center gap-1.5">
+          <i class="fa-solid fa-circle-check text-[11px]"></i>
+          <span>Positive Funds</span>
+        </div>
+      </div>
+
+      <!-- Quick Stats: In & Out for Current Site -->
+      <div class="grid grid-cols-2 gap-3 pt-3">
+        <div class="bg-slate-800/60 p-2.5 rounded-2xl border border-slate-700/50">
+          <div class="flex items-center gap-1.5 text-xs text-emerald-400 mb-0.5 font-semibold">
+            <i class="fa-solid fa-arrow-down-left"></i>
+            <span>Funds Received</span>
+          </div>
+          <p class="text-sm font-extrabold text-white tracking-tight">Rs. <span id="siteTotalInDisplay">0</span></p>
+        </div>
+        <div class="bg-slate-800/60 p-2.5 rounded-2xl border border-slate-700/50">
+          <div class="flex items-center gap-1.5 text-xs text-rose-400 mb-0.5 font-semibold">
+            <i class="fa-solid fa-arrow-up-right"></i>
+            <span>Total Spent</span>
+          </div>
+          <p class="text-sm font-extrabold text-white tracking-tight">Rs. <span id="siteTotalOutDisplay">0</span></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- PRIMARY ACTION BUTTONS (SITE FOCUSED) -->
+    <div class="grid grid-cols-2 gap-3">
+      <!-- Add Cash In -->
+      <button onclick="openTxModal('in')" class="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 active:scale-95 text-white p-3.5 rounded-2xl shadow-lg shadow-emerald-700/20 transition flex flex-col items-center justify-center gap-1">
+        <div class="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center">
+          <i class="fa-solid fa-plus text-base font-bold"></i>
+        </div>
+        <span class="font-bold text-xs tracking-wide">Cash In (Contractor)</span>
+        <span class="text-[10px] text-emerald-100 opacity-90">Add Received Funds</span>
+      </button>
+
+      <!-- Add Cash Out -->
+      <button onclick="openTxModal('out')" class="bg-gradient-to-r from-rose-600 to-pink-600 hover:from-rose-500 hover:to-pink-500 active:scale-95 text-white p-3.5 rounded-2xl shadow-lg shadow-rose-700/20 transition flex flex-col items-center justify-center gap-1">
+        <div class="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center">
+          <i class="fa-solid fa-minus text-base font-bold"></i>
+        </div>
+        <span class="font-bold text-xs tracking-wide">Cash Out (Expense)</span>
+        <span class="text-[10px] text-rose-100 opacity-90">Material, Labour & Bills</span>
+      </button>
+    </div>
+
+    <!-- CATEGORY OVERVIEW CARDS -->
+    <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200/80">
+      <div class="flex items-center justify-between text-xs text-slate-500 font-bold mb-2">
+        <span>Expense Category Breakdown</span>
+        <span id="catTotalSpent" class="text-slate-800 font-bold font-mono">0 PKR</span>
+      </div>
+      <div class="grid grid-cols-4 gap-1.5 text-center">
+        <div class="bg-amber-50 border border-amber-200/70 p-2 rounded-xl">
+          <span class="text-[10px] text-amber-800 font-bold block truncate">Material</span>
+          <span id="catSumMaterial" class="text-xs font-black text-amber-950 block font-mono">0</span>
+        </div>
+        <div class="bg-blue-50 border border-blue-200/70 p-2 rounded-xl">
+          <span class="text-[10px] text-blue-800 font-bold block truncate">Labour</span>
+          <span id="catSumLabour" class="text-xs font-black text-blue-950 block font-mono">0</span>
+        </div>
+        <div class="bg-purple-50 border border-purple-200/70 p-2 rounded-xl">
+          <span class="text-[10px] text-purple-800 font-bold block truncate">Food/Living</span>
+          <span id="catSumFood" class="text-xs font-black text-purple-950 block font-mono">0</span>
+        </div>
+        <div class="bg-slate-100 border border-slate-200 p-2 rounded-xl">
+          <span class="text-[10px] text-slate-600 font-bold block truncate">Petty / Misc</span>
+          <span id="catSumMisc" class="text-xs font-black text-slate-800 block font-mono">0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- FILTER & SEARCH BAR -->
+    <div class="space-y-2 pt-1">
+      <div class="flex items-center justify-between">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+          <i class="fa-solid fa-list-check text-emerald-600"></i>
+          Site Transactions Ledger
+        </h2>
+        <span id="siteTxCount" class="text-[11px] bg-slate-200 text-slate-700 font-bold px-2 py-0.5 rounded-full font-mono">0</span>
+      </div>
+
+      <!-- Search Input -->
+      <div class="relative">
+        <i class="fa-solid fa-magnifying-glass text-slate-400 absolute left-3.5 top-3 text-xs"></i>
+        <input type="text" id="searchInput" oninput="filterLedger()" placeholder="Search description, vendor, amount..." class="w-full bg-white border border-slate-300 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition shadow-2xs">
+      </div>
+
+      <!-- Quick Filter Pills -->
+      <div class="flex gap-1.5 overflow-x-auto pb-1 text-xs whitespace-nowrap custom-scroll" id="filterPills">
+        <button onclick="setFilter('all')" class="pill-btn active px-3 py-1.5 rounded-xl font-bold bg-slate-800 text-white shadow-sm transition">All Entries</button>
+        <button onclick="setFilter('in')" class="pill-btn px-3 py-1.5 rounded-xl font-medium bg-white text-slate-600 border border-slate-200 transition">Cash In</button>
+        <button onclick="setFilter('material')" class="pill-btn px-3 py-1.5 rounded-xl font-medium bg-white text-slate-600 border border-slate-200 transition">Material</button>
+        <button onclick="setFilter('labour')" class="pill-btn px-3 py-1.5 rounded-xl font-medium bg-white text-slate-600 border border-slate-200 transition">Labour</button>
+        <button onclick="setFilter('food_living')" class="pill-btn px-3 py-1.5 rounded-xl font-medium bg-white text-slate-600 border border-slate-200 transition">Food & Living</button>
+        <button onclick="setFilter('misc')" class="pill-btn px-3 py-1.5 rounded-xl font-medium bg-white text-slate-600 border border-slate-200 transition">Petty / Misc</button>
+      </div>
+    </div>
+
+    <!-- TRANSACTIONS LIST CONTAINER -->
+    <div id="txListContainer" class="space-y-2 pb-6">
+      <!-- Dynamic list generated here -->
+    </div>
+
+    <!-- EMPTY SITE STATE -->
+    <div id="emptyTxState" class="hidden text-center py-12 px-4 bg-white rounded-3xl border border-dashed border-slate-300">
+      <div class="w-12 h-12 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto text-slate-400 mb-2">
+        <i class="fa-solid fa-receipt text-xl"></i>
+      </div>
+      <h3 class="font-bold text-slate-800 text-sm">No Transactions Yet</h3>
+      <p class="text-xs text-slate-400 mt-1 max-w-xs mx-auto">Use the buttons above to record funds received from Contractor or log site purchases with bill photos.</p>
+    </div>
+
+  </main>
+
+  <!-- ================= BOTTOM NAVIGATION BAR ================= -->
+  <nav class="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-slate-200 py-2 px-4 z-20 shadow-lg">
+    <div class="max-w-xl mx-auto flex items-center justify-around gap-2">
+      <button onclick="openReportsModal()" class="flex-1 py-2 px-3 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 shadow-md shadow-emerald-600/20 transition">
+        <i class="fa-solid fa-file-invoice"></i>
+        <span>Date Range Report & WhatsApp</span>
+      </button>
+      <button onclick="openManageSitesModal()" class="py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition">
+        <i class="fa-solid fa-layer-group text-emerald-600"></i>
+        <span>All Sites</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ================= MODALS ================= -->
+
+  <!-- 1. ADD / EDIT TRANSACTION MODAL -->
+  <div id="txModal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-40 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto shadow-2xl flex flex-col">
+      <!-- Header -->
+      <div class="sticky top-0 bg-white z-10 px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div id="modalTxBadge" class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-sm">
+            <i class="fa-solid fa-plus"></i>
+          </div>
+          <div>
+            <h3 id="modalTxTitle" class="font-extrabold text-slate-800 text-sm">Record Transaction</h3>
+            <span id="modalSiteName" class="text-[10px] text-slate-400 font-semibold block">Active Site</span>
+          </div>
+        </div>
+        <button onclick="closeModal('txModal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-400 hover:bg-slate-200 flex items-center justify-center">
+          <i class="fa-solid fa-xmark text-sm"></i>
+        </button>
+      </div>
+
+      <!-- Form -->
+      <form id="txForm" onsubmit="handleTxSubmit(event)" class="p-5 space-y-3.5 flex-1">
+        <input type="hidden" id="txId" value="">
+        <input type="hidden" id="txType" value="out"> <!-- 'in' or 'out' -->
+
+        <!-- Amount -->
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">
+            Amount (PKR) <span class="text-rose-500">*</span>
+          </label>
+          <div class="relative">
+            <span class="absolute left-3.5 top-2.5 text-slate-400 font-bold text-sm">Rs.</span>
+            <input type="number" id="txAmount" required min="1" step="any" placeholder="0" class="w-full bg-slate-50 border-2 border-slate-200 focus:border-emerald-500 focus:bg-white rounded-2xl pl-11 pr-4 py-2.5 text-xl font-black text-slate-800 focus:outline-none transition">
+          </div>
+        </div>
+
+        <!-- Date & Category -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Date</label>
+            <input type="date" id="txDate" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+          <div id="expenseCategoryGroup">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Expense Category</label>
+            <select id="txCategory" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs text-slate-800 font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="material">Material Purchase</option>
+              <option value="labour">Labour Wages</option>
+              <option value="food_living">Food & Living (Site)</option>
+              <option value="travel_freight">Travel & Freight</option>
+              <option value="petty_cash">Site Petty Cash</option>
+              <option value="misc">Miscellaneous</option>
+            </select>
+          </div>
+          <div id="incomeSourceGroup" class="hidden">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Source / Transfer Mode</label>
+            <select id="txSource" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs text-slate-800 font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="Online / Mobile Transfer">Online / Mobile Transfer</option>
+              <option value="Cash Handover">Cash Handover</option>
+              <option value="Other Mode">Other Mode</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Description -->
+        <div>
+          <label id="txDescriptionLabel" class="block text-xs font-semibold text-slate-600 mb-1">
+            Description <span id="txDescReqStar" class="text-rose-500">*</span>
+          </label>
+          <input type="text" id="txDescription" placeholder="Description details..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+        </div>
+
+        <!-- Vendor / Paid To -->
+        <div id="txVendorWrapper">
+          <label id="txVendorLabel" class="block text-xs font-semibold text-slate-600 mb-1">
+            Vendor / Paid To / Handled By
+          </label>
+          <input type="text" id="txVendor" placeholder="e.g. Al-Madina Hardware, Master Aslam, Hotel" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+        </div>
+
+        <!-- Bill / Receipt Photo Uploader (with client compression for free Firestore) -->
+        <div id="receiptSection" class="p-3 bg-slate-50 rounded-2xl border border-dashed border-slate-300">
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+              <i class="fa-solid fa-camera text-emerald-600"></i>
+              <span>Receipt / Bill Photo Proof</span>
+            </label>
+            <span class="text-[10px] text-slate-400">Optional</span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <label class="cursor-pointer flex-1 flex items-center justify-center gap-2 bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 py-2 px-3 rounded-xl text-xs font-semibold transition">
+              <i class="fa-solid fa-cloud-arrow-up text-emerald-600"></i>
+              <span id="photoBtnLabel">Capture / Choose Bill</span>
+              <input type="file" id="receiptFileInput" accept="image/*" capture="environment" onchange="processBillPhoto(event)" class="hidden">
+            </label>
+            <button type="button" id="removePhotoBtn" onclick="clearBillPhoto()" class="hidden py-2 px-3 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl text-xs font-bold transition">
+              Remove
+            </button>
+          </div>
+
+          <!-- Thumbnail preview -->
+          <div id="imagePreviewBox" class="hidden mt-2 relative rounded-xl overflow-hidden border border-slate-200 bg-slate-900 flex items-center justify-center max-h-40">
+            <img id="imagePreviewImg" src="" alt="Bill preview" class="w-full h-36 object-contain">
+          </div>
+        </div>
+
+        <!-- Form Buttons -->
+        <div class="pt-2 flex items-center gap-2">
+          <button type="button" onclick="closeModal('txModal')" class="w-1/3 py-2.5 rounded-xl border border-slate-200 font-bold text-xs text-slate-600 hover:bg-slate-50 transition">
+            Cancel
+          </button>
+          <button type="submit" id="submitTxBtn" class="w-2/3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs shadow-md shadow-emerald-600/20 transition flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-check"></i>
+            <span id="submitTxBtnText">Save Record</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <!-- 2. NEW / EDIT SITE MODAL -->
+  <div id="newSiteModal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-40 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center font-bold">
+            <i class="fa-solid fa-building-columns text-emerald-600"></i>
+          </div>
+          <div>
+            <h3 id="siteModalHeading" class="font-extrabold text-slate-800 text-sm">Add New Construction Site</h3>
+            <span class="text-[10px] text-slate-400">Separate Financial Ledger</span>
+          </div>
+        </div>
+        <button onclick="closeModal('newSiteModal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-400 hover:bg-slate-200 flex items-center justify-center">
+          <i class="fa-solid fa-xmark text-sm"></i>
+        </button>
+      </div>
+
+      <form onsubmit="handleSaveSite(event)" class="space-y-3">
+        <input type="hidden" id="editingSiteId" value="">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Site / Branch Name <span class="text-rose-500">*</span></label>
+          <input type="text" id="siteNameInput" required placeholder="e.g. UBL Jhang Road Branch" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">City / Location <span class="text-rose-500">*</span></label>
+          <input type="text" id="siteCityInput" required placeholder="e.g. Faisalabad" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+        </div>
+        <div class="pt-2 flex items-center gap-2">
+          <button type="button" onclick="closeModal('newSiteModal')" class="w-1/3 py-2.5 rounded-xl border border-slate-200 font-bold text-xs text-slate-600 hover:bg-slate-50 transition">
+            Cancel
+          </button>
+          <button type="submit" id="siteModalSubmitBtn" class="w-2/3 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition flex items-center justify-center gap-1.5 shadow-md">
+            <i class="fa-solid fa-check"></i>
+            <span id="siteModalBtnText">Save Site</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. DATE RANGE REPORTS & WHATSAPP MODAL -->
+  <div id="reportsModal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-40 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto shadow-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">
+            <i class="fa-solid fa-file-lines"></i>
+          </div>
+          <div>
+            <h3 class="font-extrabold text-slate-800 text-sm">Site Report & WhatsApp Summary</h3>
+            <span id="reportsSiteTitle" class="text-[10px] text-slate-400">Current Site</span>
+          </div>
+        </div>
+        <button onclick="closeModal('reportsModal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-400 hover:bg-slate-200 flex items-center justify-center">
+          <i class="fa-solid fa-xmark text-sm"></i>
+        </button>
+      </div>
+
+      <!-- Date Range Selectors -->
+      <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200 space-y-2">
+        <span class="text-[11px] font-bold text-slate-700 block">Select Date Period:</span>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[10px] text-slate-400 font-semibold mb-0.5">From Date</label>
+            <input type="date" id="reportFromDate" onchange="generatePeriodReport()" class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs text-slate-800 font-semibold focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-[10px] text-slate-400 font-semibold mb-0.5">To Date</label>
+            <input type="date" id="reportToDate" onchange="generatePeriodReport()" class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs text-slate-800 font-semibold focus:outline-none">
+          </div>
+        </div>
+        <div class="flex gap-1.5 pt-1">
+          <button onclick="setReportQuickRange('today')" class="px-2 py-1 bg-white border border-slate-200 text-slate-700 rounded-lg text-[10px] font-bold hover:bg-slate-100 transition">Today</button>
+          <button onclick="setReportQuickRange('week')" class="px-2 py-1 bg-white border border-slate-200 text-slate-700 rounded-lg text-[10px] font-bold hover:bg-slate-100 transition">Last 7 Days</button>
+          <button onclick="setReportQuickRange('month')" class="px-2 py-1 bg-white border border-slate-200 text-slate-700 rounded-lg text-[10px] font-bold hover:bg-slate-100 transition">This Month</button>
+          <button onclick="setReportQuickRange('all')" class="px-2 py-1 bg-slate-800 text-white rounded-lg text-[10px] font-bold hover:bg-slate-700 transition">All Time</button>
+        </div>
+      </div>
+
+      <!-- Period Summary Cards -->
+      <div class="grid grid-cols-3 gap-2 text-center">
+        <div class="bg-emerald-50 border border-emerald-200 p-2 rounded-xl">
+          <span class="text-[10px] text-emerald-700 font-bold block">Funds In</span>
+          <span id="repPeriodIn" class="text-xs font-black text-emerald-950 block font-mono">0</span>
+        </div>
+        <div class="bg-rose-50 border border-rose-200 p-2 rounded-xl">
+          <span class="text-[10px] text-rose-700 font-bold block">Spent</span>
+          <span id="repPeriodOut" class="text-xs font-black text-rose-950 block font-mono">0</span>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 p-2 rounded-xl text-white">
+          <span class="text-[10px] text-slate-400 font-bold block">Net Period</span>
+          <span id="repPeriodNet" class="text-xs font-black text-emerald-400 block font-mono">0</span>
+        </div>
+      </div>
+
+      <!-- Formatted WhatsApp Message Preview -->
+      <div>
+        <label class="block text-xs font-bold text-slate-600 mb-1">Contractor WhatsApp Summary Preview:</label>
+        <textarea id="reportMessageText" rows="9" readonly class="w-full bg-slate-900 text-emerald-400 font-mono text-[11px] p-3 rounded-2xl border border-slate-800 focus:outline-none select-all custom-scroll"></textarea>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button onclick="copyReportText()" class="py-2.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition">
+          <i class="fa-solid fa-copy"></i>
+          <span id="copyBtnMsg">Copy Text</span>
+        </button>
+        <button onclick="sendReportToWhatsApp()" class="py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 shadow-md shadow-emerald-600/20 transition">
+          <i class="fa-brands fa-whatsapp text-sm"></i>
+          <span>Send on WhatsApp</span>
+        </button>
+      </div>
+
+      <!-- CSV Export Button -->
+      <div class="pt-1">
+        <button onclick="exportCurrentSiteCSV()" class="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 border border-slate-200">
+          <i class="fa-solid fa-file-excel text-emerald-600"></i>
+          <span>Download Site Excel Sheet (CSV)</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. RECEIPT PHOTO VIEWER MODAL -->
+  <div id="receiptViewerModal" class="fixed inset-0 bg-black/90 backdrop-blur-sm z-50 hidden flex flex-col items-center justify-center p-3">
+    <div class="w-full max-w-lg flex items-center justify-between text-white pb-3 px-2">
+      <div class="truncate">
+        <h4 id="receiptViewerTitle" class="font-bold text-sm truncate">Receipt Proof</h4>
+        <p id="receiptViewerSubtitle" class="text-xs text-slate-300"></p>
+      </div>
+      <div class="flex items-center gap-2">
+        <a id="receiptDownloadAnchor" href="#" download="Receipt.jpg" class="p-2 bg-white/20 hover:bg-white/30 rounded-xl text-white transition">
+          <i class="fa-solid fa-download text-xs"></i>
+        </a>
+        <button onclick="closeModal('receiptViewerModal')" class="p-2 bg-white/20 hover:bg-white/30 rounded-xl text-white transition">
+          <i class="fa-solid fa-xmark text-sm"></i>
+        </button>
+      </div>
+    </div>
+    <div class="w-full max-w-lg max-h-[80vh] flex items-center justify-center overflow-auto rounded-2xl bg-black">
+      <img id="receiptViewerImg" src="" alt="Full receipt" class="max-h-[78vh] w-auto max-w-full object-contain rounded-lg">
+    </div>
+  </div>
+
+  <!-- 5. VERIFY PIN MODAL (FOR EDIT / DELETE PROTECTION) -->
+  <div id="verifyPinModal" class="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl text-center space-y-3">
+      <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto text-lg">
+        <i class="fa-solid fa-shield-halved"></i>
+      </div>
+      <div>
+        <h4 class="font-extrabold text-slate-800 text-sm">Authorization Required</h4>
+        <p class="text-xs text-slate-500 mt-0.5">Enter PIN Code to modify or delete this record</p>
+      </div>
+      <input type="password" id="authPinInput" maxlength="4" placeholder="••••" class="w-36 mx-auto text-center tracking-widest text-xl font-bold bg-slate-100 border-2 border-slate-200 focus:border-rose-500 rounded-xl py-2 focus:outline-none">
+      <div id="authPinError" class="text-rose-500 text-[11px] font-bold hidden">Invalid PIN</div>
+      <div class="flex items-center gap-2 pt-2">
+        <button onclick="closeModal('verifyPinModal')" class="w-1/2 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 transition">Cancel</button>
+        <button onclick="submitVerifyPin()" class="w-1/2 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. MANAGE SITES MODAL -->
+  <div id="manageSitesModal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-40 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[90vh] overflow-y-auto shadow-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
+            <i class="fa-solid fa-list text-emerald-600"></i>
+          </div>
+          <div>
+            <h3 class="font-extrabold text-slate-800 text-sm">All Construction Sites</h3>
+            <span class="text-[10px] text-slate-400">Multi-Site Overview</span>
+          </div>
+        </div>
+        <button onclick="closeModal('manageSitesModal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-400 hover:bg-slate-200 flex items-center justify-center">
+          <i class="fa-solid fa-xmark text-sm"></i>
+        </button>
+      </div>
+
+      <div id="allSitesListContainer" class="space-y-2">
+        <!-- Site cards dynamically injected here -->
+      </div>
+
+      <div class="pt-2 flex gap-2">
+        <button onclick="requestAuthForAction('edit_site', appState.activeSiteId)" class="w-1/2 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-xl transition flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-pen"></i>
+          <span>Edit Active Site</span>
+        </button>
+        <button onclick="closeModal('manageSitesModal'); openNewSiteModal();" class="w-1/2 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-plus"></i>
+          <span>Add New Site</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 bg-slate-900/95 text-white text-xs font-semibold px-4 py-2.5 rounded-2xl shadow-xl z-50 pointer-events-none opacity-0 transition-opacity flex items-center gap-2 border border-slate-700">
+    <i class="fa-solid fa-circle-check text-emerald-400"></i>
+    <span id="toastMsg">Action completed</span>
+  </div>
+
+  <!-- ================= LOGIC & FIREBASE SCRIPT ================= -->
+  <script>
+    // Master Security PIN
+    const MASTER_PIN = "1961";
+
+    // Embedded Firebase Configuration
+    const firebaseConfig = {
+      apiKey: "AIzaSyDHvAZzUMvzskD1KzVd8oMqEWR9IeU8oUc",
+      authDomain: "site-cashflow-sajid.firebaseapp.com",
+      projectId: "site-cashflow-sajid",
+      storageBucket: "site-cashflow-sajid.firebasestorage.app",
+      messagingSenderId: "334992263885",
+      appId: "1:334992263885:web:75c5f22620020c62aaf784"
+    };
+
+    // Initialize Firebase
+    let db = null;
+    let isCloudOnline = false;
+
+    try {
+      firebase.initializeApp(firebaseConfig);
+      db = firebase.firestore();
+      // Enable Firestore offline persistence for smooth offline site performance
+      db.enablePersistence({ synchronizeTabs: true }).catch(err => {
+        console.warn('Firestore persistence warning:', err.code);
+      });
+      isCloudOnline = true;
+    } catch (e) {
+      console.error('Firebase Init Error:', e);
+    }
+
+    // App State
+    let appState = {
+      sites: [],
+      activeSiteId: null,
+      transactions: [],
+      activeFilter: 'all',
+      searchQuery: '',
+      tempBillImageBase64: null,
+      authPendingAction: null // { action: 'edit'|'delete', txId: '...' }
+    };
+
+    // Category Display Mapping
+    const CATEGORY_MAP = {
+      material: { label: 'Material Purchase', icon: 'fa-cubes', bg: 'bg-amber-100', text: 'text-amber-800' },
+      labour: { label: 'Labour Wages', icon: 'fa-people-group', bg: 'bg-blue-100', text: 'text-blue-800' },
+      food_living: { label: 'Food & Living (Site)', icon: 'fa-utensils', bg: 'bg-purple-100', text: 'text-purple-800' },
+      travel_freight: { label: 'Travel & Freight', icon: 'fa-truck-fast', bg: 'bg-indigo-100', text: 'text-indigo-800' },
+      petty_cash: { label: 'Site Petty Cash', icon: 'fa-wallet', bg: 'bg-teal-100', text: 'text-teal-800' },
+      misc: { label: 'Miscellaneous', icon: 'fa-screwdriver-wrench', bg: 'bg-slate-100', text: 'text-slate-800' }
+    };
+
+    // PIN State
+    let enteredPin = "";
+
+    function pressPin(digit) {
+      if (enteredPin.length < 4) {
+        enteredPin += digit;
+        updatePinDots();
+        if (enteredPin.length === 4) {
+          setTimeout(verifyMasterPin, 80);
+        }
+      }
+    }
+
+    function deletePinDigit() {
+      if (enteredPin.length > 0) {
+        enteredPin = enteredPin.slice(0, -1);
+        updatePinDots();
+      }
+    }
+
+    function clearPin() {
+      enteredPin = "";
+      updatePinDots();
+      document.getElementById('pinError').classList.add('opacity-0');
+    }
+
+    function updatePinDots() {
+      for (let i = 0; i < 4; i++) {
+        const dot = document.getElementById(`dot-${i}`);
+        if (i < enteredPin.length) {
+          dot.className = "w-4 h-4 rounded-full bg-emerald-400 border-2 border-emerald-400 scale-110 transition-all";
+        } else {
+          dot.className = "w-4 h-4 rounded-full border-2 border-slate-600 transition-all";
+        }
+      }
+    }
+
+    function verifyMasterPin() {
+      if (enteredPin === MASTER_PIN) {
+        document.getElementById('pinScreen').classList.add('hidden');
+        document.getElementById('pinError').classList.add('opacity-0');
+        enteredPin = "";
+        updatePinDots();
+        initApplication();
+      } else {
+        document.getElementById('pinError').classList.remove('opacity-0');
+        enteredPin = "";
+        setTimeout(updatePinDots, 200);
+      }
+    }
+
+    function lockApp() {
+      enteredPin = "";
+      updatePinDots();
+      document.getElementById('pinScreen').classList.remove('hidden');
+    }
+
+    // App Initialization
+    function initApplication() {
+      setupDates();
+      subscribeToSites();
+    }
+
+    function setupDates() {
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById('txDate').value = today;
+      document.getElementById('reportToDate').value = today;
+
+      // Default from date: 30 days ago
+      const d = new Date();
+      d.setDate(d.getDate() - 30);
+      document.getElementById('reportFromDate').value = d.toISOString().split('T')[0];
+    }
+
+    // ================= REAL-TIME FIRESTORE LISTENERS =================
+    function subscribeToSites() {
+      if (!db) {
+        fallbackLocalData();
+        return;
+      }
+
+      db.collection('sites').onSnapshot(snapshot => {
+        const sites = [];
+        snapshot.forEach(doc => {
+          sites.push({ id: doc.id, ...doc.data() });
+        });
+
+        appState.sites = sites;
+
+        if (sites.length === 0) {
+          // If no site exists yet, open new site modal
+          openNewSiteModal();
+        } else {
+          // If no active site or active site was deleted, pick the first one
+          if (!appState.activeSiteId || !sites.find(s => s.id === appState.activeSiteId)) {
+            appState.activeSiteId = sites[0].id;
+          }
+          populateSiteDropdown();
+          subscribeToTransactions(appState.activeSiteId);
+        }
+      }, err => {
+        console.error('Sites snapshot error:', err);
+        fallbackLocalData();
+      });
+    }
+
+    function subscribeToTransactions(siteId) {
+      if (!siteId || !db) return;
+
+      db.collection('sites').doc(siteId).collection('transactions')
+        .onSnapshot(snapshot => {
+          const list = [];
+          snapshot.forEach(doc => {
+            list.push({ id: doc.id, ...doc.data() });
+          });
+          appState.transactions = list;
+          renderSiteDashboard();
+        }, err => {
+          console.error('Transactions snapshot error:', err);
+        });
+    }
+
+    function fallbackLocalData() {
+      // Offline fallback if needed
+      document.getElementById('cloudStatusText').textContent = 'Local Mode';
+      const localSites = JSON.parse(localStorage.getItem('sm_sajid_sites') || '[]');
+      if (localSites.length === 0) {
+        openNewSiteModal();
+      } else {
+        appState.sites = localSites;
+        appState.activeSiteId = localSites[0].id;
+        populateSiteDropdown();
+        appState.transactions = JSON.parse(localStorage.getItem(`sm_tx_${appState.activeSiteId}`) || '[]');
+        renderSiteDashboard();
+      }
+    }
+
+    // ================= SITE MANAGEMENT =================
+    function populateSiteDropdown() {
+      const select = document.getElementById('siteSelect');
+      select.innerHTML = '';
+      appState.sites.forEach(site => {
+        const opt = document.createElement('option');
+        opt.value = site.id;
+        opt.textContent = `${site.name} (${site.city})`;
+        if (site.id === appState.activeSiteId) opt.selected = true;
+        select.appendChild(opt);
+      });
+    }
+
+    function onSiteChange(newSiteId) {
+      appState.activeSiteId = newSiteId;
+      subscribeToTransactions(newSiteId);
+    }
+
+    function openNewSiteModal(siteToEdit = null) {
+      document.getElementById('editingSiteId').value = siteToEdit ? siteToEdit.id : '';
+      document.getElementById('siteNameInput').value = siteToEdit ? siteToEdit.name : '';
+      document.getElementById('siteCityInput').value = siteToEdit ? siteToEdit.city : '';
+
+      const heading = document.getElementById('siteModalHeading');
+      const btnText = document.getElementById('siteModalBtnText');
+
+      if (siteToEdit) {
+        heading.textContent = 'Edit Site Details';
+        btnText.textContent = 'Update Site';
+      } else {
+        heading.textContent = 'Add New Construction Site';
+        btnText.textContent = 'Create & Switch Site';
+      }
+
+      openModal('newSiteModal');
+    }
+
+    function handleSaveSite(e) {
+      e.preventDefault();
+      const siteId = document.getElementById('editingSiteId').value;
+      const name = document.getElementById('siteNameInput').value.trim();
+      const city = document.getElementById('siteCityInput').value.trim();
+
+      if (!name || !city) return;
+
+      const payload = {
+        name: name,
+        city: city,
+        updatedAt: new Date().toISOString()
+      };
+
+      if (db) {
+        if (siteId) {
+          db.collection('sites').doc(siteId).update(payload).then(() => {
+            closeModal('newSiteModal');
+            showToast(`Site updated to "${name}"`);
+          }).catch(err => showToast('Failed to update: ' + err.message));
+        } else {
+          payload.createdAt = new Date().toISOString();
+          db.collection('sites').add(payload).then(docRef => {
+            appState.activeSiteId = docRef.id;
+            closeModal('newSiteModal');
+            showToast(`Site "${name}" created successfully`);
+          }).catch(err => showToast('Failed to create site: ' + err.message));
+        }
+      } else {
+        if (siteId) {
+          const idx = appState.sites.findIndex(s => s.id === siteId);
+          if (idx !== -1) appState.sites[idx] = { ...appState.sites[idx], ...payload };
+        } else {
+          const id = 'local_site_' + Date.now();
+          appState.sites.push({ id, ...payload, createdAt: new Date().toISOString() });
+          appState.activeSiteId = id;
+        }
+        localStorage.setItem('sm_sajid_sites', JSON.stringify(appState.sites));
+        populateSiteDropdown();
+        renderSiteDashboard();
+        closeModal('newSiteModal');
+        showToast('Site details saved');
+      }
+    }
+
+    function openManageSitesModal() {
+      const container = document.getElementById('allSitesListContainer');
+      container.innerHTML = '';
+
+      appState.sites.forEach(site => {
+        const card = document.createElement('div');
+        const isCurrent = site.id === appState.activeSiteId;
+        card.className = `p-3 rounded-2xl border ${isCurrent ? 'bg-emerald-50/70 border-emerald-300' : 'bg-slate-50 border-slate-200'} flex items-center justify-between gap-2`;
+
+        card.innerHTML = `
+          <div>
+            <h4 class="font-bold text-xs text-slate-800">${escapeHtml(site.name)}</h4>
+            <span class="text-[11px] text-slate-500"><i class="fa-solid fa-location-dot text-slate-400 mr-1"></i>${escapeHtml(site.city)}</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="requestAuthForAction('edit_site', '${site.id}')" title="Edit Site Details" class="p-1.5 bg-white border border-slate-200 text-slate-600 hover:text-slate-900 rounded-lg text-xs transition">
+              <i class="fa-solid fa-pen"></i>
+            </button>
+            ${isCurrent 
+              ? `<span class="px-2 py-1 bg-emerald-600 text-white rounded-lg text-[10px] font-bold">Active</span>`
+              : `<button onclick="switchAndCloseManageModal('${site.id}')" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-bold transition">Switch</button>`
+            }
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      openModal('manageSitesModal');
+    }
+
+    function switchAndCloseManageModal(siteId) {
+      appState.activeSiteId = siteId;
+      populateSiteDropdown();
+      subscribeToTransactions(siteId);
+      closeModal('manageSitesModal');
+      showToast('Switched working site');
+    }
+
+    // ================= CALCULATIONS & RENDERING =================
+    function formatPKR(val) {
+      if (isNaN(val)) return '0';
+      return new Intl.NumberFormat('en-PK').format(Math.round(val));
+    }
+
+    function renderSiteDashboard() {
+      let totalIn = 0;
+      let totalOut = 0;
+      let mat = 0, lab = 0, food = 0, misc = 0;
+
+      appState.transactions.forEach(t => {
+        const amt = parseFloat(t.amount) || 0;
+        if (t.type === 'in') {
+          totalIn += amt;
+        } else {
+          totalOut += amt;
+          if (t.category === 'material') mat += amt;
+          else if (t.category === 'labour') lab += amt;
+          else if (t.category === 'food_living') food += amt;
+          else misc += amt;
+        }
+      });
+
+      const netBalance = totalIn - totalOut;
+
+      // Update Hero display
+      const balanceDisplay = document.getElementById('siteBalanceDisplay');
+      const badge = document.getElementById('siteBalanceBadge');
+      balanceDisplay.textContent = formatPKR(netBalance);
+
+      if (netBalance >= 0) {
+        balanceDisplay.className = 'text-3xl font-black tracking-tight text-emerald-400';
+        badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center gap-1.5';
+        badge.innerHTML = `<i class="fa-solid fa-circle-check text-[11px]"></i><span>Positive Funds</span>`;
+      } else {
+        balanceDisplay.className = 'text-3xl font-black tracking-tight text-rose-400';
+        badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-rose-500/20 text-rose-400 border border-rose-500/30 flex items-center gap-1.5';
+        badge.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-[11px]"></i><span>Deficit / Overspent</span>`;
+      }
+
+      document.getElementById('siteTotalInDisplay').textContent = formatPKR(totalIn);
+      document.getElementById('siteTotalOutDisplay').textContent = formatPKR(totalOut);
+
+      // Category breakdown
+      document.getElementById('catTotalSpent').textContent = formatPKR(totalOut) + ' PKR';
+      document.getElementById('catSumMaterial').textContent = formatPKR(mat);
+      document.getElementById('catSumLabour').textContent = formatPKR(lab);
+      document.getElementById('catSumFood').textContent = formatPKR(food);
+      document.getElementById('catSumMisc').textContent = formatPKR(misc);
+
+      // Render Transaction items
+      renderTransactionCards();
+    }
+
+    function setFilter(filter) {
+      appState.activeFilter = filter;
+      const pills = document.querySelectorAll('.pill-btn');
+      pills.forEach(p => {
+        p.classList.remove('bg-slate-800', 'text-white');
+        p.classList.add('bg-white', 'text-slate-600');
+      });
+      event.currentTarget.classList.remove('bg-white', 'text-slate-600');
+      event.currentTarget.classList.add('bg-slate-800', 'text-white');
+      renderTransactionCards();
+    }
+
+    function filterLedger() {
+      appState.searchQuery = document.getElementById('searchInput').value.trim().toLowerCase();
+      renderTransactionCards();
+    }
+
+    function renderTransactionCards() {
+      const container = document.getElementById('txListContainer');
+      const emptyState = document.getElementById('emptyTxState');
+      const countBadge = document.getElementById('siteTxCount');
+
+      container.innerHTML = '';
+
+      let list = [...appState.transactions];
+      // Sort newest dates first
+      list.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+      // Filter by Type / Category
+      if (appState.activeFilter !== 'all') {
+        if (appState.activeFilter === 'in') {
+          list = list.filter(t => t.type === 'in');
+        } else if (appState.activeFilter === 'misc') {
+          list = list.filter(t => t.type === 'out' && ['travel_freight', 'petty_cash', 'misc'].includes(t.category));
+        } else {
+          list = list.filter(t => t.type === 'out' && t.category === appState.activeFilter);
+        }
+      }
+
+      // Filter by Search Query
+      if (appState.searchQuery) {
+        const q = appState.searchQuery;
+        list = list.filter(t => 
+          (t.description && t.description.toLowerCase().includes(q)) ||
+          (t.vendor && t.vendor.toLowerCase().includes(q)) ||
+          (t.amount && t.amount.toString().includes(q)) ||
+          (t.date && t.date.includes(q))
+        );
+      }
+
+      countBadge.textContent = list.length;
+
+      if (list.length === 0) {
+        emptyState.classList.remove('hidden');
+        return;
+      }
+      emptyState.classList.add('hidden');
+
+      list.forEach(tx => {
+        const isIncome = tx.type === 'in';
+        const catMeta = isIncome ? null : (CATEGORY_MAP[tx.category] || CATEGORY_MAP.misc);
+
+        const card = document.createElement('div');
+        card.className = "bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 hover:shadow-md transition space-y-2";
+
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <!-- Left Info -->
+            <div class="flex items-start gap-2.5 overflow-hidden flex-1">
+              <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${isIncome ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
+                <i class="fa-solid ${isIncome ? 'fa-arrow-down-left' : (catMeta ? catMeta.icon : 'fa-arrow-up-right')} text-sm"></i>
+              </div>
+              <div class="overflow-hidden flex-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-xs font-bold text-slate-800 truncate">${escapeHtml(tx.description)}</span>
+                  ${isIncome
+                    ? `<span class="text-[9px] px-2 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-800">Cash In (Contractor)</span>`
+                    : `<span class="text-[9px] px-2 py-0.5 rounded-full font-bold ${catMeta.bg} ${catMeta.text}">${catMeta.label}</span>`
+                  }
+                </div>
+                <div class="flex items-center gap-2 mt-1 text-[11px] text-slate-500">
+                  <span class="flex items-center gap-1">
+                    <i class="fa-regular fa-calendar text-slate-400"></i>
+                    ${tx.date}
+                  </span>
+                  <span>•</span>
+                  <span class="truncate font-medium text-slate-600">
+                    <i class="fa-regular fa-user text-slate-400 mr-0.5"></i>
+                    ${escapeHtml(tx.vendor || (isIncome ? tx.source : 'Site Expense'))}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Amount & Action Buttons -->
+            <div class="text-right shrink-0 flex flex-col items-end">
+              <span class="text-sm font-black ${isIncome ? 'text-emerald-600' : 'text-slate-800'} font-mono">
+                ${isIncome ? '+' : '-'} Rs. ${formatPKR(tx.amount)}
+              </span>
+              <div class="flex items-center gap-1 mt-1">
+                <button onclick="requestAuthForAction('edit', '${tx.id}')" title="Edit (Requires PIN)" class="p-1 text-slate-400 hover:text-slate-700 rounded transition">
+                  <i class="fa-regular fa-pen-to-square text-xs"></i>
+                </button>
+                <button onclick="requestAuthForAction('delete', '${tx.id}')" title="Delete (Requires PIN)" class="p-1 text-slate-400 hover:text-rose-600 rounded transition">
+                  <i class="fa-regular fa-trash-can text-xs"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Receipt Photo Attachment Preview Button -->
+          ${tx.image ? `
+            <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+              <button onclick="viewReceiptFull('${tx.id}')" class="flex items-center gap-2 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1.5 rounded-xl border border-emerald-200/80 transition">
+                <img src="${tx.image}" alt="Bill" class="w-6 h-6 rounded-md object-cover border border-emerald-300">
+                <span>View Bill / Receipt Photo</span>
+                <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+              </button>
+              <span class="text-[10px] text-slate-400"><i class="fa-solid fa-paperclip mr-1"></i>Attached</span>
+            </div>
+          ` : ''}
+        `;
+
+        container.appendChild(card);
+      });
+    }
+
+    // ================= CLIENT-SIDE IMAGE COMPRESSION =================
+    // Compresses camera photo to ~60-150KB JPEG Base64 so it stores easily in Firestore Spark (Free)
+    function processBillPhoto(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          let width = img.width;
+          let height = img.height;
+          const maxDim = 800; // Optimal for sharp receipt text reading
+
+          if (width > height && width > maxDim) {
+            height = Math.round((height * maxDim) / width);
+            width = maxDim;
+          } else if (height > maxDim) {
+            width = Math.round((width * maxDim) / height);
+            height = maxDim;
+          }
+
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+
+          // 0.60 JPEG quality provides clear readable receipts with minimal bytes
+          const base64Data = canvas.toDataURL('image/jpeg', 0.60);
+          appState.tempBillImageBase64 = base64Data;
+
+          // Show Preview
+          document.getElementById('imagePreviewImg').src = base64Data;
+          document.getElementById('imagePreviewBox').classList.remove('hidden');
+          document.getElementById('removePhotoBtn').classList.remove('hidden');
+          document.getElementById('photoBtnLabel').textContent = 'Photo Captured';
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearBillPhoto() {
+      appState.tempBillImageBase64 = null;
+      document.getElementById('receiptFileInput').value = '';
+      document.getElementById('imagePreviewBox').classList.add('hidden');
+      document.getElementById('removePhotoBtn').classList.add('hidden');
+      document.getElementById('photoBtnLabel').textContent = 'Capture / Choose Bill';
+      document.getElementById('imagePreviewImg').src = '';
+    }
+
+    function viewReceiptFull(txId) {
+      const tx = appState.transactions.find(t => t.id === txId);
+      if (!tx || !tx.image) return;
+
+      document.getElementById('receiptViewerTitle').textContent = tx.description || 'Receipt Image';
+      document.getElementById('receiptViewerSubtitle').textContent = `${tx.date} | Rs. ${formatPKR(tx.amount)} (${tx.vendor || 'Vendor'})`;
+      
+      const img = document.getElementById('receiptViewerImg');
+      img.src = tx.image;
+
+      const downloadAnchor = document.getElementById('receiptDownloadAnchor');
+      downloadAnchor.href = tx.image;
+      downloadAnchor.download = `Bill_${tx.date}_${tx.amount}.jpg`;
+
+      openModal('receiptViewerModal');
+    }
+
+    // ================= TRANSACTION MODAL & SUBMIT =================
+    function openTxModal(type = 'out') {
+      const activeSite = appState.sites.find(s => s.id === appState.activeSiteId);
+      if (!activeSite) {
+        showToast('Please create or select a site first');
+        openNewSiteModal();
+        return;
+      }
+
+      document.getElementById('txForm').reset();
+      document.getElementById('txId').value = '';
+      setupDates();
+      clearBillPhoto();
+
+      document.getElementById('txType').value = type;
+      document.getElementById('modalSiteName').textContent = `${activeSite.name} (${activeSite.city})`;
+
+      const title = document.getElementById('modalTxTitle');
+      const badge = document.getElementById('modalTxBadge');
+      const expGroup = document.getElementById('expenseCategoryGroup');
+      const incGroup = document.getElementById('incomeSourceGroup');
+      const receiptSection = document.getElementById('receiptSection');
+      const vendorWrapper = document.getElementById('txVendorWrapper');
+      const descReqStar = document.getElementById('txDescReqStar');
+      const descInput = document.getElementById('txDescription');
+      const submitBtn = document.getElementById('submitTxBtn');
+
+      if (type === 'in') {
+        title.textContent = 'Record Cash In (Funds from Contractor)';
+        badge.className = 'w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-sm';
+        badge.innerHTML = '<i class="fa-solid fa-plus"></i>';
+        expGroup.classList.add('hidden');
+        incGroup.classList.remove('hidden');
+        receiptSection.classList.add('hidden');
+        vendorWrapper.classList.add('hidden'); // Removed Sender ref
+        descReqStar.classList.add('hidden'); // Non-mandatory
+        descInput.required = false;
+        descInput.placeholder = 'Optional note (e.g. 2nd Installment)';
+        submitBtn.className = 'w-2/3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md transition flex items-center justify-center gap-1.5';
+      } else {
+        title.textContent = 'Record Cash Out (Site Expense)';
+        badge.className = 'w-8 h-8 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center font-bold text-sm';
+        badge.innerHTML = '<i class="fa-solid fa-minus"></i>';
+        expGroup.classList.remove('hidden');
+        incGroup.classList.add('hidden');
+        receiptSection.classList.remove('hidden');
+        vendorWrapper.classList.remove('hidden');
+        descReqStar.classList.remove('hidden'); // Mandatory for expense
+        descInput.required = true;
+        descInput.placeholder = 'e.g. 20 Bags Cement, Electrician Advance, Lunch';
+        submitBtn.className = 'w-2/3 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-md transition flex items-center justify-center gap-1.5';
+      }
+
+      openModal('txModal');
+      setTimeout(() => document.getElementById('txAmount').focus(), 100);
+    }
+
+    function handleTxSubmit(e) {
+      e.preventDefault();
+      const siteId = appState.activeSiteId;
+      if (!siteId) return;
+
+      const editId = document.getElementById('txId').value;
+      const type = document.getElementById('txType').value;
+      const amount = parseFloat(document.getElementById('txAmount').value);
+      const date = document.getElementById('txDate').value;
+      const description = document.getElementById('txDescription').value.trim();
+      const vendor = type === 'out' ? document.getElementById('txVendor').value.trim() : '';
+      const category = document.getElementById('txCategory').value;
+      const source = document.getElementById('txSource').value;
+
+      if (!amount || amount <= 0) {
+        showToast('Please enter a valid amount');
+        return;
+      }
+
+      const txPayload = {
+        type: type,
+        amount: amount,
+        date: date,
+        description: description || (type === 'in' ? 'Funds from Contractor' : 'Site Expense'),
+        vendor: vendor,
+        category: type === 'in' ? 'fund' : category,
+        source: type === 'in' ? source : null,
+        image: appState.tempBillImageBase64 || null,
+        updatedAt: new Date().toISOString()
+      };
+
+      if (db) {
+        const siteCol = db.collection('sites').doc(siteId).collection('transactions');
+        if (editId) {
+          siteCol.doc(editId).update(txPayload).then(() => {
+            closeModal('txModal');
+            showToast('Transaction updated successfully');
+          }).catch(err => showToast('Update error: ' + err.message));
+        } else {
+          txPayload.createdAt = new Date().toISOString();
+          siteCol.add(txPayload).then(() => {
+            closeModal('txModal');
+            showToast(type === 'in' ? 'Funds received logged' : 'Expense recorded');
+          }).catch(err => showToast('Save error: ' + err.message));
+        }
+      } else {
+        // Local mode fallback
+        if (editId) {
+          const idx = appState.transactions.findIndex(t => t.id === editId);
+          if (idx !== -1) appState.transactions[idx] = { id: editId, ...txPayload };
+        } else {
+          txPayload.id = 'tx_' + Date.now();
+          appState.transactions.unshift(txPayload);
+        }
+        localStorage.setItem(`sm_tx_${siteId}`, JSON.stringify(appState.transactions));
+        renderSiteDashboard();
+        closeModal('txModal');
+      }
+    }
+
+    // ================= PIN PROTECTED EDIT & DELETE (1961) =================
+    function requestAuthForAction(action, txId) {
+      appState.authPendingAction = { action, txId };
+      document.getElementById('authPinInput').value = '';
+      document.getElementById('authPinError').classList.add('hidden');
+      openModal('verifyPinModal');
+      setTimeout(() => document.getElementById('authPinInput').focus(), 150);
+    }
+
+    function submitVerifyPin() {
+      const pin = document.getElementById('authPinInput').value;
+      if (pin !== MASTER_PIN) {
+        document.getElementById('authPinError').classList.remove('hidden');
+        return;
+      }
+
+      closeModal('verifyPinModal');
+      const { action, txId } = appState.authPendingAction;
+      appState.authPendingAction = null;
+
+      if (action === 'edit') {
+        executeEditTx(txId);
+      } else if (action === 'delete') {
+        executeDeleteTx(txId);
+      } else if (action === 'edit_site') {
+        const site = appState.sites.find(s => s.id === txId);
+        if (site) {
+          closeModal('manageSitesModal');
+          openNewSiteModal(site);
+        }
+      }
+    }
+
+    function executeEditTx(txId) {
+      const tx = appState.transactions.find(t => t.id === txId);
+      if (!tx) return;
+
+      openTxModal(tx.type);
+
+      document.getElementById('txId').value = tx.id;
+      document.getElementById('txAmount').value = tx.amount;
+      document.getElementById('txDate').value = tx.date;
+      document.getElementById('txDescription').value = tx.description || '';
+      document.getElementById('txVendor').value = tx.vendor || '';
+
+      if (tx.type === 'out') {
+        document.getElementById('txCategory').value = tx.category || 'material';
+      } else {
+        document.getElementById('txSource').value = tx.source || 'Contractor Bank Transfer';
+      }
+
+      if (tx.image) {
+        appState.tempBillImageBase64 = tx.image;
+        document.getElementById('imagePreviewImg').src = tx.image;
+        document.getElementById('imagePreviewBox').classList.remove('hidden');
+        document.getElementById('removePhotoBtn').classList.remove('hidden');
+        document.getElementById('photoBtnLabel').textContent = 'Bill Attached';
+      }
+
+      document.getElementById('modalTxTitle').textContent = 'Edit Transaction (Authorized)';
+      document.getElementById('submitTxBtnText').textContent = 'Update Record';
+    }
+
+    function executeDeleteTx(txId) {
+      const tx = appState.transactions.find(t => t.id === txId);
+      if (!tx) return;
+
+      if (db) {
+        db.collection('sites').doc(appState.activeSiteId).collection('transactions').doc(txId).delete()
+          .then(() => showToast('Record deleted permanently'))
+          .catch(err => showToast('Delete failed: ' + err.message));
+      } else {
+        appState.transactions = appState.transactions.filter(t => t.id !== txId);
+        localStorage.setItem(`sm_tx_${appState.activeSiteId}`, JSON.stringify(appState.transactions));
+        renderSiteDashboard();
+        showToast('Record deleted');
+      }
+    }
+
+    // ================= DATE RANGE REPORTS & CONTRACTOR WHATSAPP =================
+    function openReportsModal() {
+      const currentSite = appState.sites.find(s => s.id === appState.activeSiteId);
+      if (currentSite) {
+        document.getElementById('reportsSiteTitle').textContent = `${currentSite.name} (${currentSite.city})`;
+      }
+      generatePeriodReport();
+      openModal('reportsModal');
+    }
+
+    function setReportQuickRange(type) {
+      const today = new Date().toISOString().split('T')[0];
+      const toEl = document.getElementById('reportToDate');
+      const fromEl = document.getElementById('reportFromDate');
+      toEl.value = today;
+
+      const d = new Date();
+      if (type === 'today') {
+        fromEl.value = today;
+      } else if (type === 'week') {
+        d.setDate(d.getDate() - 7);
+        fromEl.value = d.toISOString().split('T')[0];
+      } else if (type === 'month') {
+        d.setDate(1); // 1st of this month
+        fromEl.value = d.toISOString().split('T')[0];
+      } else if (type === 'all') {
+        fromEl.value = '2020-01-01';
+      }
+      generatePeriodReport();
+    }
+
+    function generatePeriodReport() {
+      const fromDate = document.getElementById('reportFromDate').value;
+      const toDate = document.getElementById('reportToDate').value;
+      const currentSite = appState.sites.find(s => s.id === appState.activeSiteId) || { name: 'Active Site', city: 'Branch' };
+
+      // Filter transactions within range
+      let list = appState.transactions.filter(t => {
+        if (!t.date) return false;
+        if (fromDate && t.date < fromDate) return false;
+        if (toDate && t.date > toDate) return false;
+        return true;
+      });
+
+      // Calculate Period Metrics
+      let periodIn = 0;
+      let periodOut = 0;
+      let mat = 0, lab = 0, food = 0, freight = 0, petty = 0, misc = 0;
+      let itemLines = "";
+
+      list.sort((a, b) => new Date(a.date) - new Date(b.date));
+
+      list.forEach(t => {
+        const amt = parseFloat(t.amount) || 0;
+        if (t.type === 'in') {
+          periodIn += amt;
+        } else {
+          periodOut += amt;
+          if (t.category === 'material') mat += amt;
+          else if (t.category === 'labour') lab += amt;
+          else if (t.category === 'food_living') food += amt;
+          else if (t.category === 'travel_freight') freight += amt;
+          else if (t.category === 'petty_cash') petty += amt;
+          else misc += amt;
+
+          itemLines += `• ${t.date} | ${t.description} (${t.vendor || 'Site'}) - Rs. ${formatPKR(amt)}\n`;
+        }
+      });
+
+      const periodNet = periodIn - periodOut;
+
+      document.getElementById('repPeriodIn').textContent = formatPKR(periodIn);
+      document.getElementById('repPeriodOut').textContent = formatPKR(periodOut);
+      document.getElementById('repPeriodNet').textContent = formatPKR(periodNet);
+
+      // Overall Site Available Cash (all-time) for exact cash-in-hand disclosure
+      let allIn = 0, allOut = 0;
+      appState.transactions.forEach(t => {
+        const a = parseFloat(t.amount) || 0;
+        if (t.type === 'in') allIn += a;
+        else allOut += a;
+      });
+      const siteCashInHand = allIn - allOut;
+
+      // Construct Professional WhatsApp Report for Contractor
+      let msg = `*SITE CASH FLOW & EXPENSE REPORT*\n`;
+      msg += `================================\n`;
+      msg += `*Project:* ${currentSite.name}\n`;
+      msg += `*City / Location:* ${currentSite.city}\n`;
+      msg += `*Site Manager:* Sajid Ali\n`;
+      msg += `*Period:* ${fromDate || 'Start'} to ${toDate || 'Today'}\n`;
+      msg += `================================\n\n`;
+
+      msg += `*PERIOD SUMMARY*\n`;
+      msg += `+ Funds Received (Contractor): Rs. ${formatPKR(periodIn)}\n`;
+      msg += `- Total Expenses Incurred: Rs. ${formatPKR(periodOut)}\n`;
+      msg += `*Net Period Difference:* Rs. ${formatPKR(periodNet)}\n\n`;
+
+      msg += `*CATEGORY BREAKDOWN*\n`;
+      if (mat > 0) msg += `• Material Purchases: Rs. ${formatPKR(mat)}\n`;
+      if (lab > 0) msg += `• Labour Wages: Rs. ${formatPKR(lab)}\n`;
+      if (food > 0) msg += `• Food & Living (Site): Rs. ${formatPKR(food)}\n`;
+      if (freight > 0) msg += `• Travel & Freight: Rs. ${formatPKR(freight)}\n`;
+      if (petty > 0) msg += `• Site Petty Cash: Rs. ${formatPKR(petty)}\n`;
+      if (misc > 0) msg += `• Miscellaneous: Rs. ${formatPKR(misc)}\n`;
+
+      if (itemLines.trim()) {
+        msg += `\n*EXPENSE ITEM DETAILS*\n${itemLines}`;
+      }
+
+      msg += `\n--------------------------------\n`;
+      msg += `*CURRENT SITE CASH IN HAND:* Rs. ${formatPKR(siteCashInHand)}\n`;
+      msg += `*(All bill receipts verified on-site)*`;
+
+      document.getElementById('reportMessageText').value = msg;
+    }
+
+    function copyReportText() {
+      const textarea = document.getElementById('reportMessageText');
+      textarea.select();
+      document.execCommand('copy');
+      const btn = document.getElementById('copyBtnMsg');
+      btn.textContent = 'Copied! ✓';
+      setTimeout(() => { btn.textContent = 'Copy Text'; }, 2000);
+      showToast('Summary copied to clipboard');
+    }
+
+    function sendReportToWhatsApp() {
+      const msg = document.getElementById('reportMessageText').value;
+      const url = `https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`;
+      window.open(url, '_blank');
+    }
+
+    // ================= CSV EXPORT FOR EXCEL =================
+    function exportCurrentSiteCSV() {
+      const currentSite = appState.sites.find(s => s.id === appState.activeSiteId) || { name: 'Site' };
+      if (appState.transactions.length === 0) {
+        showToast('No records to export');
+        return;
+      }
+
+      let csv = '\uFEFF'; // UTF-8 BOM for clean Excel formatting
+      csv += 'Transaction ID,Date,Type,Category,Description,Vendor / Source,Amount (PKR),Receipt Attached\n';
+
+      appState.transactions.forEach(t => {
+        const typeStr = t.type === 'in' ? 'Cash In (Contractor)' : 'Cash Out (Expense)';
+        const catStr = t.type === 'in' ? 'Fund' : (CATEGORY_MAP[t.category] ? CATEGORY_MAP[t.category].label : 'Misc');
+        const hasReceipt = t.image ? 'Yes' : 'No';
+
+        const row = [
+          `"${t.id}"`,
+          `"${t.date}"`,
+          `"${typeStr}"`,
+          `"${catStr}"`,
+          `"${(t.description || '').replace(/"/g, '""')}"`,
+          `"${(t.vendor || t.source || '').replace(/"/g, '""')}"`,
+          t.amount,
+          `"${hasReceipt}"`
+        ];
+        csv += row.join(',') + '\n';
+      });
+
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.setAttribute('href', url);
+      link.setAttribute('download', `${currentSite.name.replace(/\s+/g, '_')}_Ledger_${new Date().toISOString().split('T')[0]}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      showToast('Excel CSV downloaded');
+    }
+
+    // ================= UTILITIES =================
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+      }
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.classList.add('hidden');
+        document.body.style.overflow = '';
+      }
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const text = document.getElementById('toastMsg');
+      text.textContent = msg;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 3000);
+    }
+
+    function escapeHtml(text) {
+      if (!text) return '';
+      return text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+  </script>
+</body>
+</html>
